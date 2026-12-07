@@ -1,0 +1,8 @@
+# 줄바꿈 고정: Windows 에서 clone 해도 .sh 가 CRLF 로 바뀌지 않도록
+* text=auto
+*.sh     text eol=lf
+*.sql    text eol=lf
+*.sample text eol=lf
+*.md     text eol=lf
+*.ps1    text eol=crlf
+*.cmd    text eol=crlf

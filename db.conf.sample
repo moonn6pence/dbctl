@@ -1,0 +1,74 @@
+# =============================================================================
+#  dbctl connection file / 접속 정보 파일
+#    Linux (bash)       : ~/.config/dbctl/db.conf          (chmod 600 권장)
+#    Windows (PowerShell): %APPDATA%\dbctl\db.conf
+#  Save as UTF-8. / UTF-8 로 저장하세요.
+#
+#  - [섹션이름] = 메뉴에 표시될 커넥션 이름
+#  - folder   : 커넥션을 묶어서 보여줄 폴더(카테고리)명
+#  - engine   : mariadb | mysql | postgresql | oracle
+#  - endpoint : 호스트명 또는 IP
+#  - port     : 생략 시 mariadb/mysql=3306, postgresql=5432, oracle=1521
+#  - username / password / database
+#      password 를 비워두면 접속할 때 직접 입력합니다. (Health Check 는 로그인 검사 생략)
+#  - env      : (선택) prod | stg | dev 등. prod/production/prd/live 이면 운영 DB 로 보호
+#               생략하면 폴더명이 운영 패턴(기본: prod, prd, production, live 로 시작)과
+#               맞을 때 운영 DB 로 취급합니다. (99) Settings 에서 패턴 변경)
+#  - options  : (선택) 클라이언트에 그대로 넘길 추가 옵션
+#  - ssl_ca / ssl_verify : (선택, MariaDB/MySQL) 이 커넥션만 CA 파일·검증 여부를 다르게
+#               (Settings 의 SSL CA 파일보다 우선. ssl_verify = on | off)
+#  - '#' 또는 ';' 로 시작하는 줄은 주석입니다. (값 뒤 인라인 주석은 지원하지 않음)
+# =============================================================================
+
+[prod-order-db]
+folder   = production
+engine   = mariadb
+endpoint = prod-order.cluster-xxxx.ap-northeast-2.rds.amazonaws.com
+port     = 3306
+username = admin
+password = change_me
+database = orders
+
+[prod-user-pg]
+folder   = production
+engine   = postgresql
+endpoint = prod-user.cluster-xxxx.ap-northeast-2.rds.amazonaws.com
+port     = 5432
+username = postgres
+password = change_me
+database = users
+
+[stg-order-db]
+folder   = staging
+engine   = mariadb
+env      = stg
+endpoint = 10.10.1.21
+username = admin
+password =
+database = orders
+
+# ---- Oracle -----------------------------------------------------------------
+#  접속 식별자는 아래 중 하나 (우선순위: tns > sid > database)
+#    database = 서비스 이름 (service_name)     → //endpoint:port/서비스
+#    sid      = SID                            → (DESCRIPTION=...(SID=...))
+#    tns      = tnsnames.ora 별칭 또는 전체 접속 문자열 (endpoint/port 생략 가능)
+#  schema   : (선택) 백업할 스키마. 생략하면 접속 계정
+#  role     : (선택) sysdba 등. expdp 백업에는 사용할 수 없음
+
+[prod-erp-ora]
+folder   = production
+engine   = oracle
+endpoint = prod-erp.xxxx.ap-northeast-2.rds.amazonaws.com
+port     = 1521
+username = admin
+password = change_me
+database = ORCL
+schema   = ERP
+
+[dev-legacy-ora]
+folder   = dev
+engine   = oracle
+endpoint = 10.10.2.50
+sid      = LEGACY
+username = scott
+password =

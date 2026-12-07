@@ -1,0 +1,6 @@
+-- title: 실행 중인 세션 (Sleep 제외)
+SELECT ID, USER, SUBSTRING_INDEX(HOST, ':', 1) AS CLIENT, DB, COMMAND, TIME AS SEC, STATE,
+       LEFT(REPLACE(REPLACE(INFO, '\n', ' '), '\t', ' '), 100) AS QUERY
+FROM information_schema.PROCESSLIST
+WHERE COMMAND <> 'Sleep' AND ID <> CONNECTION_ID()
+ORDER BY TIME DESC;
