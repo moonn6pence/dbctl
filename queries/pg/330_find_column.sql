@@ -1,4 +1,4 @@
--- title: 컬럼 이름으로 테이블 찾기 (현재 DB)
+-- title: 오브젝트 · 컬럼 이름으로 테이블 찾기
 -- param: pattern 컬럼 이름 패턴 (% 사용 가능, 대소문자 무시)
 SELECT table_schema, table_name, column_name, data_type
 FROM information_schema.columns

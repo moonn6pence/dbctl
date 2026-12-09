@@ -1,4 +1,4 @@
--- title: DB(스키마) 안의 큰 테이블
+-- title: 크기 · DB(스키마) 안의 큰 테이블
 -- param: db    DB(스키마) 이름
 -- param: limit 표시 개수
 SELECT table_name, engine, table_rows AS est_rows,
