@@ -61,12 +61,14 @@ dbctl/
 ├── sql/                  Monitor presets (shared): mysql/, pg/, ora/
 ├── bash/                 bash version
 │   ├── dbctl.sh          entry point
+│   ├── update.sh         update from a zip / tar.gz / folder (no git needed)
 │   ├── lib/              common, config, history, connect, ui
 │   └── modules/          01_connect … 07_backup, 99_settings
 └── powershell/           PowerShell version
     ├── dbctl.ps1         entry point
     ├── dbctl.cmd         launcher that works regardless of the execution policy
     ├── install.ps1       installer (PATH, execution policy, sample config)
+    ├── update.ps1        update from a zip / tar.gz / folder (no git needed)
     ├── lib/
     └── modules/
 ```
@@ -144,9 +146,45 @@ powershell -ExecutionPolicy Bypass -File C:\tools\dbctl\powershell\install.ps1
 Open a **new** terminal and run `dbctl`. Edit the connection file with `notepad $env:APPDATA\dbctl\db.conf` (save as **UTF-8**).
 If your execution policy cannot be changed (e.g. group policy), use `dbctl.cmd` — it runs the script with `-ExecutionPolicy Bypass` for that run only.
 
-Update: `git -C C:\tools\dbctl pull` (or download the ZIP again).
+Update: `git -C C:\tools\dbctl pull` (or see the next section if git is not available).
 
 > Use a regular console or Windows Terminal. PowerShell ISE cannot run interactive DB clients.
+
+#### Updating without git (offline / closed networks)
+
+If the target machine cannot reach GitHub, build a zip on a machine that can, carry it in, and run the update script.
+Your connection file, settings and history live outside the install folder and are kept.
+
+**1. Build the zip** (any machine with the repository)
+```bash
+cd ~/tools/dbctl && git pull
+git archive --format=zip --prefix=dbctl/ -o ~/dbctl-$(date +%Y%m%d).zip main
+```
+or download it from GitHub: **Code → Download ZIP**. Line endings follow `.gitattributes` (`.sh` LF, `.ps1` CRLF).
+
+**2. Windows (PowerShell)**
+```powershell
+update.ps1 C:\transfer\dbctl-20261209.zip          # dbctl's powershell\ folder is on PATH
+update.ps1 -Rollback                                 # back to the previous version
+```
+
+**3. WSL / Linux (bash)**
+```bash
+~/tools/dbctl/bash/update.sh /mnt/c/transfer/dbctl-20261209.zip    # zip, tar.gz, or an extracted folder
+~/tools/dbctl/bash/update.sh --rollback
+```
+If WSL uses the Windows install directly (`ln -s /mnt/c/tools/dbctl/bash/dbctl.sh ~/bin/dbctl`), updating on Windows is enough — `update.ps1` also converts the `.sh` files to LF.
+
+What the scripts do: show current → new version and ask; rename the old folder to `<dbctl>.bak.<timestamp>`; put the new version in place; copy back files you added under `sql/` and `modules/` that the new version does not have; unblock files and fix line endings; run `install.ps1` (PowerShell) or create the `~/bin/dbctl` link if missing (bash); keep the 3 newest backups (`-Keep` / `--keep N`, 0 = keep all). They refuse to run on a git clone (use `git pull`). Options: `-Yes`/`-y` (no prompt), `-Dest`/`--dest DIR`, `-NoInstall`.
+
+**First time only** — if the installed version has no update script yet, run the one inside the new zip and point it at your install folder:
+```powershell
+Expand-Archive C:\transfer\dbctl-20261209.zip C:\transfer\dbctl-new
+C:\transfer\dbctl-new\dbctl\powershell\update.ps1 C:\transfer\dbctl-20261209.zip -Dest C:\tools\dbctl
+```
+```bash
+/mnt/c/transfer/dbctl-new/dbctl/bash/update.sh /mnt/c/transfer/dbctl-20261209.zip --dest ~/tools/dbctl
+```
 
 ### Connection file (`db.conf`)
 
@@ -369,12 +407,14 @@ dbctl/
 ├── sql/                  Monitor 프리셋 (공용): mysql/, pg/, ora/
 ├── bash/                 bash 버전
 │   ├── dbctl.sh          진입점
+│   ├── update.sh         zip / tar.gz / 폴더로 업데이트 (git 불필요)
 │   ├── lib/              common, config, history, connect, ui
 │   └── modules/          01_connect … 07_backup, 99_settings
 └── powershell/           PowerShell 버전
     ├── dbctl.ps1         진입점
     ├── dbctl.cmd         실행 정책과 관계없이 실행하는 런처
     ├── install.ps1       설치 스크립트 (PATH, 실행 정책, 샘플 conf)
+    ├── update.ps1        zip / tar.gz / 폴더로 업데이트 (git 불필요)
     ├── lib/
     └── modules/
 ```
@@ -452,9 +492,45 @@ powershell -ExecutionPolicy Bypass -File C:\tools\dbctl\powershell\install.ps1
 **새** 터미널을 열고 `dbctl` 을 실행합니다. 접속 정보 편집: `notepad $env:APPDATA\dbctl\db.conf` (**UTF-8** 로 저장).
 그룹 정책 등으로 실행 정책을 바꿀 수 없으면 `dbctl.cmd` 를 쓰세요. 그 실행에 한해 `-ExecutionPolicy Bypass` 로 실행합니다.
 
-업데이트: `git -C C:\tools\dbctl pull` (또는 ZIP 다시 받기)
+업데이트: `git -C C:\tools\dbctl pull` (git 을 쓸 수 없으면 다음 항목 참고)
 
 > 일반 콘솔이나 Windows Terminal 을 쓰세요. PowerShell ISE 에서는 대화형 DB 클라이언트가 동작하지 않습니다.
+
+#### git 없이 업데이트 (폐쇄망 등)
+
+설치한 PC 에서 GitHub 에 접근할 수 없으면, 인터넷이 되는 PC 에서 zip 을 만들어 반입한 뒤 업데이트 스크립트를 실행합니다.
+접속 정보 파일, 설정, 이력은 설치 폴더 밖에 있어서 그대로 유지됩니다.
+
+**1. zip 만들기** (저장소가 있는 PC)
+```bash
+cd ~/tools/dbctl && git pull
+git archive --format=zip --prefix=dbctl/ -o ~/dbctl-$(date +%Y%m%d).zip main
+```
+또는 GitHub 에서 **Code → Download ZIP**. 줄바꿈은 `.gitattributes` 를 따릅니다 (`.sh` LF, `.ps1` CRLF).
+
+**2. Windows (PowerShell)**
+```powershell
+update.ps1 C:\transfer\dbctl-20261209.zip          # dbctl 의 powershell\ 폴더가 PATH 에 있음
+update.ps1 -Rollback                                 # 직전 버전으로 되돌리기
+```
+
+**3. WSL / Linux (bash)**
+```bash
+~/tools/dbctl/bash/update.sh /mnt/c/transfer/dbctl-20261209.zip    # zip, tar.gz, 압축을 푼 폴더 모두 가능
+~/tools/dbctl/bash/update.sh --rollback
+```
+WSL 에서 Windows 설치 폴더를 바로 쓰는 경우(`ln -s /mnt/c/tools/dbctl/bash/dbctl.sh ~/bin/dbctl`)에는 Windows 에서만 업데이트하면 됩니다. `update.ps1` 이 `.sh` 파일의 줄바꿈도 LF 로 맞춥니다.
+
+스크립트가 하는 일: 현재 → 새 버전을 보여주고 확인, 기존 폴더를 `<dbctl>.bak.<시각>` 으로 백업, 새 버전 배치, `sql/` 과 `modules/` 에 직접 추가한 파일 중 새 버전에 없는 것을 복원, 차단 표시 해제와 줄바꿈 보정, `install.ps1` 실행(PowerShell) 또는 `~/bin/dbctl` 링크가 없으면 생성(bash), 최근 백업 3개만 보관(`-Keep` / `--keep N`, 0 = 모두 보관). git clone 폴더에서는 실행하지 않습니다(`git pull` 사용). 옵션: `-Yes`/`-y`(확인 없이), `-Dest`/`--dest 폴더`, `-NoInstall`.
+
+**처음 한 번만** — 설치된 버전에 업데이트 스크립트가 아직 없으면, 새 zip 안의 스크립트를 설치 폴더를 지정해 실행합니다.
+```powershell
+Expand-Archive C:\transfer\dbctl-20261209.zip C:\transfer\dbctl-new
+C:\transfer\dbctl-new\dbctl\powershell\update.ps1 C:\transfer\dbctl-20261209.zip -Dest C:\tools\dbctl
+```
+```bash
+/mnt/c/transfer/dbctl-new/dbctl/bash/update.sh /mnt/c/transfer/dbctl-20261209.zip --dest ~/tools/dbctl
+```
 
 ### 접속 정보 파일 (`db.conf`)
 
