@@ -172,6 +172,7 @@ function Connect-Db {
     Write-C '------------------------------------------------------------' 'DarkGray'
     $rc = 0
     $tmp = @()
+    $qp = $null      # 쿼리 패널 (Windows Terminal 분할)
     try {
         switch ($c.Fam) {
             'mysql' {
@@ -185,6 +186,7 @@ function Connect-Db {
                 if ($script:SET.SET_PROMPT -eq 'on') { $a += ("--prompt={0}({1}) \u [\d]> " -f $tag, $c.Name) }
                 $a += $extra
                 if ($c.Db) { $a += $c.Db }
+                $qp = Start-QPanel $i
                 & $client @a
                 $rc = $LASTEXITCODE
             }
@@ -196,6 +198,8 @@ function Connect-Db {
                 if (-not $c.Pass) { $a += '-W' }
                 if ($script:SET.SET_PROMPT -eq 'on') { $a += @('-v', ("PROMPT1={0}({1}) %n@%/%R%# " -f $tag, $c.Name)) }
                 $a += $extra
+                # 패널은 PGPASSWORD 를 넣기 전에 띄움 (wt 로 여는 창이 이 환경변수를 물려받지 않도록)
+                $qp = Start-QPanel $i
                 $old = $env:PGPASSWORD
                 try {
                     if ($c.Pass) { $env:PGPASSWORD = $c.Pass }
@@ -214,11 +218,13 @@ function Connect-Db {
                 if ($script:SET.SET_PROMPT -eq 'on') { $body += ("SET SQLPROMPT `"{0}({1}) _USER@_CONNECT_IDENTIFIER> `"`n" -f $tag, $c.Name) }
                 Write-Utf8 $loginFile $body
                 $a = @() + $extra + @('/nolog', ('@' + (Get-ShortPath $loginFile)))
+                $qp = Start-QPanel $i
                 & $client @a
                 $rc = $LASTEXITCODE
             }
         }
     } finally {
+        Stop-QPanel $qp
         Remove-Quiet $tmp
     }
     if ($null -eq $rc) { $rc = 0 }

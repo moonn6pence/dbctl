@@ -15,7 +15,7 @@ if [[ -z ${BASH_VERSINFO:-} || ${BASH_VERSINFO[0]} -lt 4 || (${BASH_VERSINFO[0]}
 fi
 set -o pipefail
 
-VERSION="4.0.1"
+VERSION="4.1.0"
 # 심볼릭 링크를 따라가 실제 설치 폴더 찾기 (readlink -f 가 없는 macOS 도 동작)
 _self=${BASH_SOURCE[0]}
 while [[ -L $_self ]]; do

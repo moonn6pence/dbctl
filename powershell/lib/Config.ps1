@@ -39,6 +39,9 @@ $script:SET = [ordered]@{
     SSL_CA            = ''                                 # MySQL/MariaDB TLS CA 파일 (예: RDS global-bundle.pem)
     SSL_VERIFY        = 'on'                               # 서버 인증서 검증 on | off
     SQL_DIR           = ''                                 # SQL Run 파일 선택(fzf) 검색 폴더, 비우면 실행한 현재 폴더
+    QUERY_PANEL       = 'auto'                             # DB Connect 쿼리 패널(Windows Terminal 분할) auto | on | off
+    QUERY_SEND        = 'insert'                           # 쿼리 보내기 insert(붙여넣기) | execute(붙여넣기+Enter) | copy(클립보드)
+    QUERY_PANEL_WIDTH = '40'                               # 패널 폭(%)
 }
 $script:CONF_FILE = ''
 $script:OptConf   = ''
@@ -66,6 +69,9 @@ function Load-Settings {
     if ($S.BACKUP_PG_FORMAT -notmatch '^(custom|plain)$')  { $S.BACKUP_PG_FORMAT = 'custom' }
     if ($S.BACKUP_ORA_METHOD -notmatch '^(ddl|expdp|both)$') { $S.BACKUP_ORA_METHOD = 'ddl' }
     if ($S.SSL_VERIFY -notmatch '^(on|off)$')              { $S.SSL_VERIFY = 'on' }
+    if ($S.QUERY_PANEL -notmatch '^(auto|on|off)$')        { $S.QUERY_PANEL = 'auto' }
+    if ($S.QUERY_SEND -notmatch '^(insert|execute|copy)$') { $S.QUERY_SEND = 'insert' }
+    if (-not (Test-IntRange $S.QUERY_PANEL_WIDTH 25 70))   { $S.QUERY_PANEL_WIDTH = '40' }
     if ($S.ORA_DP_DIR -notmatch '^[A-Za-z][A-Za-z0-9_$#]*$') { $S.ORA_DP_DIR = 'DATA_PUMP_DIR' }
     if (-not $S.BACKUP_DIR) { $S.BACKUP_DIR = $defBackup }
     Resolve-ConfPath

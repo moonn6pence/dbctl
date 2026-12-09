@@ -10,7 +10,7 @@ Two implementations with the same config format and features: **bash** (Linux ·
 
 ```
 ============================================================
-  dbctl v4.0.1  Main Menu
+  dbctl v4.1.0  Main Menu
 ============================================================
   conf: ~/.config/dbctl/db.conf
 
@@ -35,7 +35,7 @@ Two implementations with the same config format and features: **bash** (Linux ·
 
 | Menu | What it does |
 |---|---|
-| **1) DB Connect** | Pick a folder → pick a connection → opens the native client (`mariadb`/`mysql`, `psql`, `sqlplus`) |
+| **1) DB Connect** | Pick a folder → pick a connection → opens the native client (`mariadb`/`mysql`, `psql`, `sqlplus`). With the **query panel**, the screen splits and a list of frequently used queries for that engine appears on the right (tmux / Windows Terminal) |
 | **2) Search** | Keyword search across name / folder / host / DB / engine, or fuzzy search with `fzf` |
 | **3) Recent** | Recently used connections |
 | **4) Health Check** | TCP → login → version check, in parallel. With a single target, also shows server details (read-only / replica role, uptime, sessions…). CSV export |
@@ -59,10 +59,11 @@ dbctl/
 ├── LICENSE
 ├── db.conf.sample        sample connection file (shared)
 ├── sql/                  Monitor presets (shared): mysql/, pg/, ora/
+├── queries/              query panel queries (shared, team): mysql/, pg/, ora/
 ├── bash/                 bash version
 │   ├── dbctl.sh          entry point
 │   ├── update.sh         update from a zip / tar.gz / folder (no git needed)
-│   ├── lib/              common, config, history, connect, ui
+│   ├── lib/              common, config, history, connect, ui, qpanel
 │   └── modules/          01_connect … 07_backup, 99_settings
 └── powershell/           PowerShell version
     ├── dbctl.ps1         entry point
@@ -84,7 +85,7 @@ Install only the clients for the engines you use, and make sure they are on `PAT
 | PostgreSQL | `psql` | `psql.exe` |
 | Oracle | `sqlplus` (Instant Client Basic + SQL\*Plus) or SQLcl `sql` | `sqlplus.exe` or `sql.exe` |
 | Backup | `mariadb-dump`/`mysqldump`, `pg_dump`, `expdp` (Instant Client Tools), `gzip` | same `.exe` tools; gzip is built in (.NET) |
-| Optional | `fzf` (fuzzy search), `less` (viewer), `zstd`, `curl` or `wget` (CA download) | `fzf`, `less`, `zstd` |
+| Optional | `fzf` (fuzzy search), `less` (viewer), `zstd`, `curl` or `wget` (CA download), `tmux` (query panel) | `fzf`, `less`, `zstd`, Windows Terminal (query panel) |
 
 Examples:
 
@@ -277,6 +278,36 @@ cron example (bash):
 
 ### Feature details
 
+**Query panel (DB Connect)**
+- When you connect, the screen splits: the client on the left, a list of frequently used queries for that engine on the right (`fzf` search + preview, or a numbered list). Switch panes with the mouse or `Ctrl-b ←/→` (tmux) / `Alt+←/→` (Windows Terminal).
+- Pick a query → fill in its placeholders → it is sent to the client on the left as a single line (comments removed):
+  - `insert` (default): typed into the client's input line; you press Enter yourself
+  - `execute`: typed and executed — **production connections always fall back to insert**
+  - `copy`: copied to the clipboard only
+  - In the panel you can also press `i` / `x` / `c` per query.
+- bash uses **tmux** (outside tmux a private tmux session is started just for the connection; inside tmux the current pane is split). PowerShell uses **Windows Terminal** (`wt split-pane`); the query is put on the clipboard and pasted into the left pane (Ctrl+V via SendKeys).
+- `Settings → 27` query panel `auto` (use when available and the terminal is ≥ 120 columns) / `on` / `off`, `28` send mode, `29` panel width (%), `30` query folders. Without tmux / Windows Terminal, or with `off`, DB Connect works exactly as before.
+- Query files: shared `queries/<mysql|pg|ora>/` in this repository (managed with git), personal `~/.config/dbctl/queries/<…>/` (`%APPDATA%\dbctl\queries\<…>\`). A personal file with the same name overrides the shared one; editing a shared query in the panel copies it to the personal folder first. Files are sorted by name (`110_…`, `210_…` = category order).
+```sql
+-- title: Privileges · table privileges granted directly to a user
+-- param: user     user to check
+-- param: schemas  user schemas (comma separated)
+SELECT ...
+WHERE grantee.rolname = {{user:str}}
+  AND c.relkind IN ({{kinds:list=r,p,v,m,f}})
+  AND n.nspname IN ('pg_catalog', 'information_schema', {{schemas:list}})
+  AND ... LIMIT {{limit:num=20}};
+```
+  | Placeholder | Input | Inserted as |
+  |---|---|---|
+  | `{{name:str}}` | `app_user` | `'app_user'` (quotes escaped) |
+  | `{{name:list}}` | `sales, billing` | `'sales', 'billing'` |
+  | `{{name:num}}` | `20` | `20` (numbers only) |
+  | `{{name}}` / `{{name:raw}}` | `sales.orders` | `sales.orders` (as is: identifiers, keywords) |
+  | `{{name=default}}` | Enter | default value |
+
+  The last value you entered for each name is remembered and offered as the default next time. `-- param: name description` lines are shown as hints.
+
 **SQL Run**
 - Read-only SQL runs in parallel. If any keyword that may modify data is found (INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, SET, …), it runs one connection at a time after typing `yes`, and stops at the first failure. Detection is keyword-based (also inside comments/strings), so it errs on the safe side.
 - Oracle runs the whole file as one transaction: ROLLBACK on error, COMMIT at the end. A missing final `;`/`/` is added automatically.
@@ -320,6 +351,8 @@ Invoke-WebRequest -UseBasicParsing -Uri https://truststore.pki.rds.amazonaws.com
 | Tool settings | `~/.config/dbctl/dbctl.rc` | `%APPDATA%\dbctl\dbctl.rc` |
 | History, Health Check CSV, SQL Run results, Monitor reports | `~/.local/state/dbctl/` | `%LOCALAPPDATA%\dbctl\` |
 | Backups (default) | `~/dbctl_backup/` | `%USERPROFILE%\dbctl_backup\` |
+| Personal queries (query panel) | `~/.config/dbctl/queries/` | `%APPDATA%\dbctl\queries\` |
+| Last values entered in the query panel | `~/.local/state/dbctl/query_params` | `%LOCALAPPDATA%\dbctl\query_params` |
 | Temporary files | `$TMPDIR/dbctl.XXXXXX/` (mode 700, removed on exit) | `%TEMP%\dbctl.xxxx\` (removed on exit) |
 
 bash honours `XDG_CONFIG_HOME` / `XDG_STATE_HOME`.
@@ -367,6 +400,8 @@ function Mod-MyFeature {
 - Pressing Ctrl+C inside an interactive client to cancel a query may also exit the dbctl menu after the client returns (PowerShell).
 - Oracle `sqlplus` interactive output: set `NLS_LANG` (e.g. `KOREAN_KOREA.KO16MSWIN949` on Windows) if non-ASCII text is garbled.
 - SQL Run detects modifying SQL by keywords, not by parsing; review before typing `yes`.
+- Query panel (PowerShell): pasting into the left pane uses Windows Terminal's Ctrl+V key binding via SendKeys. If it doesn't paste (custom key bindings, focus changed), the query is still on the clipboard — click the left pane and press Ctrl+V / right-click, or set `Settings → 28` to `copy`.
+- Query panel (Oracle): `sqlplus` accepts at most 2499 characters per line, so longer queries are copied to the clipboard (multi-line) instead of being typed.
 
 ### License
 
@@ -381,7 +416,7 @@ function Mod-MyFeature {
 
 | 메뉴 | 설명 |
 |---|---|
-| **1) DB Connect** | 폴더 → 커넥션을 고르면 해당 클라이언트(`mariadb`/`mysql`, `psql`, `sqlplus`)로 접속 |
+| **1) DB Connect** | 폴더 → 커넥션을 고르면 해당 클라이언트(`mariadb`/`mysql`, `psql`, `sqlplus`)로 접속. **쿼리 패널**을 켜면 화면이 나뉘어 오른쪽에 엔진별 자주 쓰는 쿼리 목록이 뜸 (tmux / Windows Terminal) |
 | **2) Search** | 이름·폴더·호스트·DB·엔진으로 검색하거나 `fzf` 로 바로 찾아 접속 |
 | **3) Recent** | 최근 접속한 커넥션 |
 | **4) Health Check** | TCP → 로그인 → 버전 조회를 동시에 점검. 대상이 하나면 서버 상세 정보(read_only·복제 역할, 가동시간, 세션 수 등)도 표시. CSV 저장 |
@@ -405,10 +440,11 @@ dbctl/
 ├── LICENSE
 ├── db.conf.sample        접속 정보 샘플 (공용)
 ├── sql/                  Monitor 프리셋 (공용): mysql/, pg/, ora/
+├── queries/              쿼리 패널용 쿼리 (팀 공용): mysql/, pg/, ora/
 ├── bash/                 bash 버전
 │   ├── dbctl.sh          진입점
 │   ├── update.sh         zip / tar.gz / 폴더로 업데이트 (git 불필요)
-│   ├── lib/              common, config, history, connect, ui
+│   ├── lib/              common, config, history, connect, ui, qpanel
 │   └── modules/          01_connect … 07_backup, 99_settings
 └── powershell/           PowerShell 버전
     ├── dbctl.ps1         진입점
@@ -430,7 +466,7 @@ dbctl/
 | PostgreSQL | `psql` | `psql.exe` |
 | Oracle | `sqlplus` (Instant Client Basic + SQL\*Plus) 또는 SQLcl `sql` | `sqlplus.exe` 또는 `sql.exe` |
 | 백업 | `mariadb-dump`/`mysqldump`, `pg_dump`, `expdp` (Instant Client Tools), `gzip` | 같은 `.exe` 도구, gzip 은 내장(.NET) |
-| 선택 | `fzf`(검색), `less`(결과 보기), `zstd`, `curl` 또는 `wget`(CA 다운로드) | `fzf`, `less`, `zstd` |
+| 선택 | `fzf`(검색), `less`(결과 보기), `zstd`, `curl` 또는 `wget`(CA 다운로드), `tmux`(쿼리 패널) | `fzf`, `less`, `zstd`, Windows Terminal(쿼리 패널) |
 
 설치 예:
 
@@ -623,6 +659,36 @@ cron 예 (bash):
 
 ### 기능 상세
 
+**쿼리 패널 (DB Connect)**
+- 접속하면 화면이 나뉘어 왼쪽은 클라이언트, 오른쪽은 그 엔진의 자주 쓰는 쿼리 목록이 나옵니다 (`fzf` 검색 + 미리보기, 없으면 번호 목록). 창 이동은 마우스 클릭 또는 `Ctrl-b ←/→` (tmux) / `Alt+←/→` (Windows Terminal).
+- 쿼리를 고르고 자리표시자 값을 넣으면, 주석을 뺀 한 줄로 왼쪽 클라이언트에 보냅니다:
+  - `insert` (기본): 클라이언트 입력 줄에 넣기만 하고 Enter 는 직접
+  - `execute`: 넣고 바로 실행 — **운영 DB 는 항상 insert 로 바뀜**
+  - `copy`: 클립보드에 복사만
+  - 패널에서 쿼리별로 `i` / `x` / `c` 를 눌러 골라도 됩니다.
+- bash 는 **tmux** 를 사용합니다 (tmux 밖이면 이번 접속용 tmux 를 따로 띄우고, tmux 안이면 현재 창을 분할). PowerShell 은 **Windows Terminal** (`wt split-pane`) 을 사용하고, 쿼리를 클립보드에 넣은 뒤 왼쪽 창에 붙여넣습니다 (SendKeys 로 Ctrl+V).
+- `Settings → 27` 쿼리 패널 `auto` (쓸 수 있고 터미널 폭이 120칸 이상이면 사용) / `on` / `off`, `28` 보내기 방식, `29` 패널 폭(%), `30` 쿼리 폴더. tmux / Windows Terminal 이 없거나 `off` 면 예전과 똑같이 접속합니다.
+- 쿼리 파일: 공용은 저장소의 `queries/<mysql|pg|ora>/` (git 으로 관리), 개인은 `~/.config/dbctl/queries/<…>/` (`%APPDATA%\dbctl\queries\<…>\`). 같은 파일 이름이면 개인 것이 우선이고, 패널에서 공용 쿼리를 편집하면 개인 폴더로 복사한 뒤 편집합니다. 파일 이름 순으로 정렬됩니다 (`110_…`, `210_…` = 분류 순서).
+```sql
+-- title: 권한 · 사용자에게 직접 부여된 테이블 권한
+-- param: user     조회할 사용자
+-- param: schemas  사용자 스키마 (쉼표로 여러 개)
+SELECT ...
+WHERE grantee.rolname = {{user:str}}
+  AND c.relkind IN ({{kinds:list=r,p,v,m,f}})
+  AND n.nspname IN ('pg_catalog', 'information_schema', {{schemas:list}})
+  AND ... LIMIT {{limit:num=20}};
+```
+  | 자리표시자 | 입력 | 들어가는 값 |
+  |---|---|---|
+  | `{{이름:str}}` | `app_user` | `'app_user'` (따옴표 이스케이프) |
+  | `{{이름:list}}` | `sales, billing` | `'sales', 'billing'` |
+  | `{{이름:num}}` | `20` | `20` (숫자만 허용) |
+  | `{{이름}}` / `{{이름:raw}}` | `sales.orders` | `sales.orders` (그대로: 식별자, 키워드) |
+  | `{{이름=기본값}}` | 엔터 | 기본값 |
+
+  이름별로 마지막에 입력한 값을 기억해 다음에 기본값으로 보여줍니다. `-- param: 이름 설명` 줄은 입력할 때 안내로 표시됩니다.
+
 **SQL Run**
 - 조회 SQL 은 동시 실행. 데이터를 바꿀 수 있는 단어(INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, SET 등)가 하나라도 있으면 `yes` 입력 후 한 대씩 실행하고, 실패하면 이후 대상은 실행하지 않습니다. 단어 기준으로 감지하므로(주석·문자열 포함) 안전한 쪽으로 오탐할 수 있습니다.
 - Oracle 은 파일 전체를 한 트랜잭션처럼 실행합니다: 에러 시 ROLLBACK, 모두 성공하면 마지막에 COMMIT. 마지막 문장의 `;`/`/` 가 빠져 있으면 자동 보정.
@@ -666,6 +732,8 @@ Invoke-WebRequest -UseBasicParsing -Uri https://truststore.pki.rds.amazonaws.com
 | 도구 설정 | `~/.config/dbctl/dbctl.rc` | `%APPDATA%\dbctl\dbctl.rc` |
 | 접속 이력, Health Check CSV, SQL Run 결과, Monitor 리포트 | `~/.local/state/dbctl/` | `%LOCALAPPDATA%\dbctl\` |
 | 백업 (기본) | `~/dbctl_backup/` | `%USERPROFILE%\dbctl_backup\` |
+| 개인 쿼리 (쿼리 패널) | `~/.config/dbctl/queries/` | `%APPDATA%\dbctl\queries\` |
+| 쿼리 패널 마지막 입력값 | `~/.local/state/dbctl/query_params` | `%LOCALAPPDATA%\dbctl\query_params` |
 | 임시 파일 | `$TMPDIR/dbctl.XXXXXX/` (권한 700, 종료 시 삭제) | `%TEMP%\dbctl.xxxx\` (종료 시 삭제) |
 
 bash 버전은 `XDG_CONFIG_HOME` / `XDG_STATE_HOME` 을 따릅니다.
@@ -685,6 +753,8 @@ bash 버전은 `XDG_CONFIG_HOME` / `XDG_STATE_HOME` 을 따릅니다.
 - (PowerShell) 대화형 클라이언트 안에서 Ctrl+C 로 쿼리를 취소하면, 클라이언트를 나간 뒤 dbctl 메뉴도 함께 종료될 수 있습니다.
 - Oracle `sqlplus` 대화형 화면에서 한글이 깨지면 `NLS_LANG` 을 설정하세요 (Windows 예: `KOREAN_KOREA.KO16MSWIN949`).
 - SQL Run 의 변경 SQL 감지는 단어 기준이며 SQL 을 해석하지 않습니다. `yes` 를 입력하기 전에 내용을 확인하세요.
+- 쿼리 패널 (PowerShell): 왼쪽 창 붙여넣기는 Windows Terminal 의 Ctrl+V 단축키를 SendKeys 로 누르는 방식입니다. 붙여넣어지지 않으면(단축키 변경, 초점 이동 등) 쿼리는 클립보드에 있으니 왼쪽 창을 클릭하고 Ctrl+V / 마우스 오른쪽 클릭하거나, `Settings → 28` 을 `copy` 로 바꾸세요.
+- 쿼리 패널 (Oracle): `sqlplus` 는 한 줄에 2499자까지만 받아서, 긴 쿼리는 입력 대신 여러 줄 그대로 클립보드에 복사합니다.
 
 ### 라이선스
 

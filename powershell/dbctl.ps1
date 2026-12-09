@@ -32,11 +32,12 @@ param(
     [Alias('y')][switch]$Yes,           # 변경 구문 실행 허용
     [Alias('V')][switch]$Version,
     [switch]$Help,
+    [string]$QPanel,                    # (내부용) 쿼리 패널 모드 - DB Connect 가 Windows Terminal 분할 창에서 실행
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)][string[]]$Target
 )
 
 $ErrorActionPreference = 'Continue'
-$script:VERSION = '4.0.0-ps'
+$script:VERSION = '4.1.0-ps'
 $script:BaseDir = $PSScriptRoot
 # 공용 파일(sql 프리셋, 샘플 conf)은 저장소 최상위에 있음. 같은 폴더에 있으면 그쪽을 우선 사용
 $script:SqlDir = Join-Path $PSScriptRoot 'sql'
@@ -44,7 +45,7 @@ if (-not (Test-Path -LiteralPath $script:SqlDir)) { $script:SqlDir = Join-Path (
 $script:SampleConf = Join-Path $PSScriptRoot 'db.conf.sample'
 if (-not (Test-Path -LiteralPath $script:SampleConf)) { $script:SampleConf = Join-Path (Split-Path -Parent $PSScriptRoot) 'db.conf.sample' }
 
-foreach ($lib in @('Common', 'Config', 'History', 'Process', 'Connect', 'UI')) {
+foreach ($lib in @('Common', 'Config', 'History', 'Process', 'Connect', 'UI', 'QPanel')) {
     . (Join-Path (Join-Path $PSScriptRoot 'lib') "$lib.ps1")
 }
 
@@ -234,6 +235,7 @@ try {
     $script:OptConf = $Conf
     Invoke-LegacyMigration
     Load-Settings
+    if ($QPanel) { Invoke-QPanelMain $QPanel; exit 0 }
     $kw = if ($Target) { ($Target -join ' ').Trim() } else { '' }
     $script:CliRc = 0
 

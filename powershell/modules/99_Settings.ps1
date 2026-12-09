@@ -93,6 +93,12 @@ function Mod-Settings {
         Write-C '  [ SQL 파일 ]' 'DarkGray'
         $sqld = if ($S.SQL_DIR) { $S.SQL_DIR } else { '(실행한 현재 폴더)' }
         Menu-Item 26 "SQL 파일 폴더 (fzf 검색 위치): $sqld"
+        Write-C '  [ 쿼리 패널 (DB Connect 화면 분할, Windows Terminal) ]' 'DarkGray'
+        $wtTag = if ($script:IsWin -and (Find-Exe @('wt'))) { '' } else { '  (wt.exe 없음)' }
+        Menu-Item 27 "쿼리 패널                  : $($S.QUERY_PANEL)$wtTag"
+        Menu-Item 28 "쿼리 보내기 방식           : $($S.QUERY_SEND)"
+        Menu-Item 29 "쿼리 패널 폭               : $($S.QUERY_PANEL_WIDTH)%"
+        Menu-Item 30 '쿼리 폴더 열기 (공용 / 개인 경로 보기)'
         Write-Host ''
         Menu-Item 0  '뒤로'
         Write-Host ''
@@ -127,6 +133,10 @@ function Mod-Settings {
             '24' { Settings-CheckTools }
             '25' { if (Confirm-YN '최근 접속 기록을 삭제할까요?') { Clear-DbHistory; Msg-Ok '삭제했습니다.' }; Pause-Key }
             '26' { Settings-AskText 'SQL_DIR' 'SQL Run 에서 SQL 파일을 고를 때 검색할 폴더 (하위 폴더 포함, 비우면 실행한 현재 폴더)' }
+            '27' { Settings-Choose 'QUERY_PANEL' 'DB Connect 때 오른쪽에 자주 쓰는 쿼리 패널 (Windows Terminal 안에서만)' @('auto:Windows Terminal 이고 창 폭이 120칸 이상이면 사용', 'on:항상 사용 (안 되면 경고 후 패널 없이)', 'off:사용 안 함') }
+            '28' { Settings-Choose 'QUERY_SEND' '쿼리 패널에서 Enter 를 눌렀을 때' @('insert:왼쪽 창에 붙여넣기만 (실행은 직접 Enter)', 'execute:붙여넣고 바로 실행 (운영 DB 는 붙여넣기만)', 'copy:클립보드에 복사만') }
+            '29' { Settings-AskInt 'QUERY_PANEL_WIDTH' '쿼리 패널 폭(%)' 25 70; Pause-Key }
+            '30' { Settings-QueryDirs }
             '0'  { return }
             'b'  { return }
             'q'  { throw 'DBCTL_EXIT' }
@@ -134,6 +144,18 @@ function Mod-Settings {
             default { Msg-Err "잘못된 입력입니다: $r"; Pause-Key }
         }
     }
+}
+
+function Settings-QueryDirs {
+    $pers = Join-Path $script:AppDir 'queries'
+    Write-Host ''
+    Write-Host "  공용 (git 으로 배포)       : $(Join-Path $script:QueryDir '<mysql|pg|ora>')"
+    Write-Host "  개인 (같은 이름이면 우선)  : $(Join-Path $pers '<mysql|pg|ora>')"
+    Write-C '  파일 형식: -- title: 제목 / -- param: 이름 설명 / 본문에 {{이름:str}} {{이름:list}} {{이름:num}} {{이름=기본값}}' 'DarkGray'
+    if ($script:IsWin -and (Confirm-YN '개인 쿼리 폴더를 탐색기로 열까요?')) {
+        try { Ensure-Dir $pers; Start-Process explorer.exe -ArgumentList ('"' + $pers + '"') } catch { Msg-Err $_.Exception.Message }
+    }
+    Pause-Key
 }
 
 function Settings-ConfPath {
