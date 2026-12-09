@@ -10,7 +10,8 @@ DEFAULT_CONF="$APP_DIR/db.conf"
 # ---- 도구 설정 (dbctl.rc) ---------------------------------------------------
 SETTING_KEYS=(CONF_FILE USE_FZF PROD_CONFIRM PROD_PATTERN SET_PROMPT HC_PARALLEL HC_TIMEOUT RECENT_SIZE
               SQL_TIMEOUT BACKUP_DIR BACKUP_COMPRESS BACKUP_PG_FORMAT BACKUP_MYSQL_OPTS BACKUP_PG_OPTS BACKUP_KEEP_DAYS
-              BACKUP_ORA_METHOD ORA_DP_DIR EXPDP_OPTS SSL_CA SSL_VERIFY SQL_DIR)
+              BACKUP_ORA_METHOD ORA_DP_DIR EXPDP_OPTS SSL_CA SSL_VERIFY SQL_DIR
+              QUERY_PANEL QUERY_SEND QUERY_PANEL_WIDTH)
 declare -A SET=(
     [CONF_FILE]=""                                  # 비어 있으면 DEFAULT_CONF
     [USE_FZF]="auto"                                # auto | on | off
@@ -33,6 +34,9 @@ declare -A SET=(
     [SSL_CA]=""                                     # MySQL/MariaDB TLS CA 파일 (예: RDS global-bundle.pem)
     [SSL_VERIFY]="on"                               # 서버 인증서 검증 on | off
     [SQL_DIR]=""                                    # SQL Run 파일 선택(fzf) 검색 폴더, 비우면 실행한 현재 폴더
+    [QUERY_PANEL]="auto"                            # DB Connect 쿼리 패널(tmux): auto | on | off
+    [QUERY_SEND]="insert"                           # 쿼리 보내기: insert(입력만) | execute(실행, 운영 DB 는 입력만) | copy
+    [QUERY_PANEL_WIDTH]="40"                        # 쿼리 패널 폭(%)
 )
 CONF_FILE=""   # 실제 사용 중인 conf 경로 (옵션/환경변수 반영)
 OPT_CONF=""    # -c 옵션 값
@@ -58,6 +62,9 @@ load_settings() {
     [[ ${SET[BACKUP_PG_FORMAT]} =~ ^(custom|plain)$ ]]  || SET[BACKUP_PG_FORMAT]=custom
     [[ -z ${SET[BACKUP_DIR]} ]] && SET[BACKUP_DIR]="~/dbctl_backup"
     [[ ${SET[BACKUP_ORA_METHOD]} =~ ^(ddl|expdp|both)$ ]] || SET[BACKUP_ORA_METHOD]=ddl
+    [[ ${SET[QUERY_PANEL]} =~ ^(auto|on|off)$ ]]   || SET[QUERY_PANEL]=auto
+    [[ ${SET[QUERY_SEND]} =~ ^(insert|execute|copy)$ ]] || SET[QUERY_SEND]=insert
+    is_int_between "${SET[QUERY_PANEL_WIDTH]}" 25 70 || SET[QUERY_PANEL_WIDTH]=40
     [[ ${SET[SSL_VERIFY]} =~ ^(on|off)$ ]]          || SET[SSL_VERIFY]=on
     [[ ${SET[ORA_DP_DIR]} =~ ^[A-Za-z][A-Za-z0-9_\$#]*$ ]]  || SET[ORA_DP_DIR]=DATA_PUMP_DIR
     resolve_conf_path

@@ -18,7 +18,7 @@
 #  하는 일:
 #    1) 새 버전 확인 (bash/dbctl.sh 가 있는지, 현재/새 버전 표시)
 #    2) 기존 폴더를 <dbctl>.bak.<시각> 으로 이름 변경 → 새 버전 배치
-#    3) 직접 추가한 sql/ 프리셋, modules/ 파일 중 새 버전에 없는 것을 복원
+#    3) 직접 추가한 sql/ 프리셋, queries/ 공용 쿼리, modules/ 파일 중 새 버전에 없는 것을 복원
 #    4) CRLF 줄바꿈 보정, 실행 권한, ~/bin/dbctl 링크가 없으면 생성
 #    5) 오래된 백업 정리
 #  conf, 설정, 이력은 설치 폴더 밖(~/.config/dbctl, ~/.local/state/dbctl)에 있어 그대로 유지됩니다.
@@ -183,7 +183,7 @@ chmod +x "$DEST/bash/dbctl.sh" "$DEST/bash/update.sh" 2>/dev/null
 # 직접 추가한 파일 복원: 백업에만 있고 새 버전에 없는 파일
 if [[ -n $BAK ]]; then
     restored=0
-    for sub in sql bash/modules powershell/modules; do
+    for sub in sql queries bash/modules powershell/modules; do
         [[ -d $BAK/$sub ]] || continue
         while IFS= read -r f; do
             rel=${f#"$BAK/"}

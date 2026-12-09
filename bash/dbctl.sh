@@ -28,8 +28,9 @@ unset _self _dir
 # 공용 파일(sql 프리셋, 샘플 conf)은 저장소 최상위에 있음. 같은 폴더에 있으면 그쪽을 우선 사용
 SQL_PRESET_DIR="$BASE_DIR/sql";       [[ -d $SQL_PRESET_DIR ]] || SQL_PRESET_DIR="$(dirname -- "$BASE_DIR")/sql"
 SAMPLE_CONF="$BASE_DIR/db.conf.sample"; [[ -f $SAMPLE_CONF ]]   || SAMPLE_CONF="$(dirname -- "$BASE_DIR")/db.conf.sample"
+QUERY_DIR="$BASE_DIR/queries";          [[ -d $QUERY_DIR ]]     || QUERY_DIR="$(dirname -- "$BASE_DIR")/queries"
 
-for _lib in common config history connect ui; do
+for _lib in common config history connect ui qpanel; do
     # shellcheck source=/dev/null
     source "$BASE_DIR/lib/$_lib.sh" || { echo "lib 로드 실패: $BASE_DIR/lib/$_lib.sh" >&2; exit 1; }
 done
@@ -245,6 +246,14 @@ cli_backup() {
 }
 
 # ---- 시작 --------------------------------------------------------------------
+# 쿼리 패널 모드 (DB Connect 가 tmux 오른쪽 창에서 실행, 직접 쓰는 옵션 아님)
+if [[ ${1:-} == --qpanel ]]; then
+    shift
+    load_settings
+    qpanel_main "$@"
+    exit 0
+fi
+
 MODE=menu
 HC_OUT=""; OPT_SQL=""; OPT_SQLFILE=""; OPT_TSV=0; OPT_YES=0
 while getopts ":c:lHBe:f:o:TyhV" opt; do

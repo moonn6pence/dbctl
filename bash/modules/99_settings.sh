@@ -80,6 +80,11 @@ mod_settings() {
         menu_item 25 "최근 접속 기록 삭제"
         echo "  ${C_DIM}[ SQL 파일 ]${C_RST}"
         menu_item 26 "SQL 파일 폴더 (fzf 검색 위치): ${SET[SQL_DIR]:-(실행한 현재 폴더)}"
+        echo "  ${C_DIM}[ 쿼리 패널 (DB Connect 화면 분할) ]${C_RST}"
+        menu_item 27 "쿼리 패널                  : ${SET[QUERY_PANEL]}$(command -v tmux >/dev/null 2>&1 || echo '  (tmux 없음)')"
+        menu_item 28 "쿼리 보내기 방식           : ${SET[QUERY_SEND]}"
+        menu_item 29 "쿼리 패널 폭               : ${SET[QUERY_PANEL_WIDTH]}%"
+        menu_item 30 "쿼리 폴더 열기 (공용 / 개인 경로 보기)"
         echo
         menu_item 0  "뒤로"
         echo
@@ -127,6 +132,16 @@ mod_settings() {
             25) if confirm "최근 접속 기록을 삭제할까요?"; then history_clear; msg_ok "삭제했습니다."; fi
                 pause ;;
             26) settings_ask_text SQL_DIR "SQL Run 에서 SQL 파일을 고를 때 검색할 폴더 (하위 폴더 포함, 비우면 실행한 현재 폴더)" ;;
+            27) settings_choose QUERY_PANEL "DB Connect 시 tmux 로 화면을 나눠 오른쪽에 자주 쓰는 쿼리 표시" \
+                    "auto:tmux 가 있고 터미널 폭이 120 이상이면 사용" "on:항상 사용 (tmux 없으면 일반 접속)" "off:사용 안 함 (기존처럼 접속)" ;;
+            28) settings_choose QUERY_SEND "패널에서 고른 쿼리를 왼쪽 클라이언트로 보내는 방식" \
+                    "insert:왼쪽에 입력만 (Enter 는 직접) [권장]" "execute:입력 후 바로 실행 (운영 DB 는 입력만)" "copy:클립보드 복사만" ;;
+            29) settings_ask_int QUERY_PANEL_WIDTH "쿼리 패널 폭(%)" 25 70; pause ;;
+            30) echo
+                echo "  공용 (git 으로 배포): $QUERY_DIR/<mysql|pg|ora>/"
+                echo "  개인 (같은 이름이면 우선): $APP_DIR/queries/<mysql|pg|ora>/"
+                echo "  ${C_DIM}파일 형식: -- title: 제목 / -- param: 이름 설명 / 본문에 {{이름:str}} {{이름:list}} {{이름:num}} {{이름=기본값}}${C_RST}"
+                pause ;;
             0|b|B) return ;;
             q|Q) exit 0 ;;
             '') ;;

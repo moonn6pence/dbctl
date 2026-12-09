@@ -196,7 +196,7 @@ connect_db() {
             [[ -z $pass ]] && args+=(-p)                 # 비밀번호 미설정 → 직접 입력
             args+=("${PROMPT_ARGS[@]}" "${CONN_EXTRA[@]}")
             [[ -n $db ]] && args+=("$db")
-            "$client" "${args[@]}"
+            run_client "$i" "$fam" -- "$client" "${args[@]}"
             rc=$?
             [[ -n $optf ]] && rm -f -- "$optf"
             ;;
@@ -209,9 +209,9 @@ connect_db() {
             [[ -n $db ]] && args+=(-d "$db")
             args+=("${PROMPT_ARGS[@]}" "${CONN_EXTRA[@]}")
             if [[ -n $pass ]]; then
-                PGPASSWORD="$pass" psql "${args[@]}"
+                run_client "$i" "$fam" "PGPASSWORD=$pass" -- psql "${args[@]}"
             else
-                psql -W "${args[@]}"
+                run_client "$i" "$fam" -- psql -W "${args[@]}"
             fi
             rc=$?
             ;;
@@ -232,7 +232,7 @@ connect_db() {
                     printf 'SET SQLPROMPT "%s(%s) _USER@_CONNECT_IDENTIFIER> "\n' "$tag" "$name"
                 fi
             } > "$script"
-            "$client" "${CONN_EXTRA[@]}" /nolog @"$script"
+            run_client "$i" "$fam" -- "$client" "${CONN_EXTRA[@]}" /nolog @"$script"
             rc=$?
             rm -f -- "$script"
             ;;

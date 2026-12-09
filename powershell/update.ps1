@@ -8,7 +8,7 @@
 
     1) 새 버전 확인 (powershell\dbctl.ps1 이 있는지, 현재/새 버전 표시)
     2) 기존 폴더를 <dbctl>.bak.<시각> 으로 이름 변경 → 새 버전 배치
-    3) 직접 추가한 sql\ 프리셋, modules\ 파일 중 새 버전에 없는 것을 복원
+    3) 직접 추가한 sql\ 프리셋, queries\ 공용 쿼리, modules\ 파일 중 새 버전에 없는 것을 복원
     4) 차단 표시 해제, bash 스크립트 줄바꿈을 LF 로 보정 (WSL 에서 같은 폴더를 쓰는 경우 대비)
     5) install.ps1 실행 (PATH 등록, 이미 돼 있으면 건너뜀)
     6) 오래된 백업 정리
@@ -208,7 +208,7 @@ try {
     # 직접 추가한 파일 복원: 백업에만 있고 새 버전에 없는 파일
     if ($bak) {
         $restored = 0
-        foreach ($sub in @('sql', (Join-Path 'bash' 'modules'), (Join-Path 'powershell' 'modules'))) {
+        foreach ($sub in @('sql', 'queries', (Join-Path 'bash' 'modules'), (Join-Path 'powershell' 'modules'))) {
             $from = Join-Path $bak $sub
             if (-not (Test-Path -LiteralPath $from)) { continue }
             foreach ($f in @(Get-ChildItem -LiteralPath $from -Recurse -File)) {
