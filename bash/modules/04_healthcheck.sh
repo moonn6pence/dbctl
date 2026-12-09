@@ -123,7 +123,7 @@ hc_detail() {
     local i=$1 tcp login ms msg f
     IFS=$'\t' read -r tcp login ms msg <<< "${HC_RES[$i]}"
     [[ $login == OK ]] || return 0
-    f=$(mktemp --suffix=.sql "$SESSION_TMP/detail.XXXXXX") || return 0
+    f=$(mktemp_ext "$SESSION_TMP/detail" .sql) || return 0
     echo
     echo "  ${C_B}[ 상세 정보 ]${C_RST}  ${C_FOLDER[i]}/${C_NAME[i]}"
     case $(engine_family "${C_ENGINE[i]}") in

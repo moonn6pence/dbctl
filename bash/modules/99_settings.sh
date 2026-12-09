@@ -217,8 +217,12 @@ settings_ssl_ca() {
         2)  ask "CA 파일 경로: "
             if [[ -n $REPLY ]]; then
                 p=$(expand_path "$REPLY")
-                [[ -f $p ]] || msg_warn "파일이 없습니다: $p (그래도 저장합니다)"
-                setting_set SSL_CA "$p" && msg_ok "SSL_CA = $p"
+                if [[ -z $p ]]; then
+                    msg_err "경로를 해석하지 못했습니다: $REPLY (저장하지 않음)"
+                else
+                    [[ -f $p ]] || msg_warn "파일이 없습니다: $p (그래도 저장합니다)"
+                    setting_set SSL_CA "$p" && msg_ok "SSL_CA = $p"
+                fi
             fi ;;
         3)  setting_set SSL_CA "" && msg_ok "SSL CA 지정을 해제했습니다." ;;
         *)  return ;;
@@ -244,7 +248,7 @@ settings_prod_pattern() {
 
 settings_check_tools() {
     local c p v
-    for c in mariadb mysql psql sqlplus sql mariadb-dump mysqldump pg_dump expdp gzip zstd fzf timeout less; do
+    for c in mariadb mysql psql sqlplus sql mariadb-dump mysqldump pg_dump expdp gzip zstd fzf timeout gtimeout less; do
         if p=$(command -v "$c"); then
             # sqlplus/sql 은 -V, expdp 는 버전 옵션이 없어 생략 (--version 을 주면 로그인 대기에 걸림)
             case $c in

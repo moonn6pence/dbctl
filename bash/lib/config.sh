@@ -281,7 +281,8 @@ show_conf_warnings() {
 conf_perm_warning() {
     [[ -f $CONF_FILE ]] || return 0
     local perm
-    perm=$(stat -c '%a' -- "$CONF_FILE" 2>/dev/null) || return 0
+    perm=$(file_mode "$CONF_FILE")
+    [[ $perm =~ ^[0-7]+$ ]] || return 0
     if (((8#$perm & 8#077) != 0)); then
         msg_warn "conf 파일 권한이 $perm 입니다. 비밀번호 보호를 위해 'chmod 600 $CONF_FILE' 를 권장합니다."
     fi

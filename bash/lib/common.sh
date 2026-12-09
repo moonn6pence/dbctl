@@ -58,11 +58,47 @@ truncate_str() {
     if ((${#s} > n)); then printf '%s...' "${s:0:n-3}"; else printf '%s' "$s"; fi
 }
 
+# 경로를 절대경로로 (파일이 없어도 됨). GNU realpath -m 이 없는 macOS 도 동작하도록 bash 로 처리
+#   - 앞뒤 따옴표 제거, 터미널에 파일을 끌어다 놓을 때 생기는 '\ ' 를 공백으로
+#   - ~, 상대경로, ., .. 정리 (심볼릭 링크는 풀지 않음)
 expand_path() {
-    local p=$1
+    local p=$1 seg
+    p=$(trim "$p")
+    [[ ${#p} -ge 2 && ( ( $p == \"*\" ) || ( $p == \'*\' ) ) ]] && p=${p:1:${#p}-2}
+    p=${p//\\ / }
+    [[ -z $p ]] && return 0
     [[ $p == "~" ]] && p=$HOME
     [[ $p == "~/"* ]] && p="$HOME/${p:2}"
-    if command -v realpath >/dev/null 2>&1; then realpath -m -- "$p"; else printf '%s' "$p"; fi
+    [[ $p != /* ]] && p="$PWD/$p"
+    local -a parts=() res=()
+    IFS='/' read -r -a parts <<< "$p"
+    for seg in "${parts[@]}"; do
+        case $seg in
+            ''|.) ;;
+            ..)   ((${#res[@]})) && res=("${res[@]:0:${#res[@]}-1}") ;;
+            *)    res+=("$seg") ;;
+        esac
+    done
+    if ((${#res[@]} == 0)); then printf '/'; return 0; fi
+    printf '/%s' "${res[@]}"
+}
+
+# 줄 수 (BSD wc 의 앞 공백 제거)
+count_lines() {
+    local n
+    n=$(wc -l < "$1" 2>/dev/null) || n=0
+    echo $((n))
+}
+
+# 파일 크기(byte) / 권한(8진수) - GNU stat(-c) 과 BSD/macOS stat(-f) 모두 지원
+file_size() { stat -c '%s' -- "$1" 2>/dev/null || stat -f '%z' -- "$1" 2>/dev/null || echo 0; }
+file_mode() { stat -c '%a' -- "$1" 2>/dev/null || stat -f '%Lp' -- "$1" 2>/dev/null; }
+
+# 확장자를 붙인 임시 파일 (BSD mktemp 에는 --suffix 가 없음)
+mktemp_ext() {
+    local f
+    f=$(mktemp "$1.XXXXXX") || return 1
+    mv -f -- "$f" "$f$2" && printf '%s' "$f$2"
 }
 
 # 현재 시각 (ms)
@@ -71,7 +107,9 @@ now_ms() {
         local t=${EPOCHREALTIME/[.,]/}
         echo $((10#$t / 1000))
     else
-        date +%s%3N
+        local t
+        t=$(date +%s%3N 2>/dev/null)      # BSD date 는 %N 미지원
+        if [[ $t =~ ^[0-9]+$ ]]; then echo "$t"; else echo $(( $(date +%s) * 1000 )); fi
     fi
 }
 
@@ -88,10 +126,21 @@ csv_row() {
     printf '%s\n' "$out"
 }
 
-# timeout 명령이 있으면 시간 제한을 걸어 실행 (0 이하 = 제한 없음)
+# 시간 제한을 걸어 실행 (0 이하 = 제한 없음, 초과 시 종료코드 124)
+#   timeout(GNU) → gtimeout(macOS brew coreutils) → bash 로 직접 처리
 run_with_timeout() {
     local s=$1; shift
-    if ((s > 0)) && command -v timeout >/dev/null 2>&1; then timeout "$s" "$@"; else "$@"; fi
+    if ((s <= 0)); then "$@"; return; fi
+    local t
+    t=$(command -v timeout || command -v gtimeout) && { "$t" "$s" "$@"; return; }
+    "$@" <&0 &
+    local pid=$! watcher rc
+    ( sleep "$s" && kill -TERM "$pid" 2>/dev/null ) &
+    watcher=$!
+    wait "$pid"; rc=$?
+    kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null
+    ((rc == 143)) && rc=124
+    return "$rc"
 }
 
 # 파일명에 안전한 문자열

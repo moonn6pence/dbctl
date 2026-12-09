@@ -40,7 +40,7 @@ sqlrun_one() {
     t0=$(now_ms)
     db_batch "$i" "$SQLRUN_FILE" "$out" "$err" "$SQLRUN_FMT" "${SET[SQL_TIMEOUT]}"; rc=$?
     t1=$(now_ms)
-    lines=$(wc -l < "$out" 2>/dev/null || echo 0)
+    lines=$(count_lines "$out")
     if ((rc == 0)); then
         [[ -s $err ]] || rm -f -- "$err"
         printf 'OK\t%s\t%s\t%s\n' $((t1 - t0)) "$lines" "$(basename -- "$out")"
@@ -168,7 +168,7 @@ sqlrun_flow() {
     echo
     echo "  ${C_B}[ 실행할 SQL ]${C_RST}"
     head -n 15 "$src" | sed 's/^/    /'
-    (($(wc -l < "$src") > 15)) && echo "    ${C_DIM}... (총 $(wc -l < "$src")줄)${C_RST}"
+    (($(count_lines "$src") > 15)) && echo "    ${C_DIM}... (총 $(count_lines "$src")줄)${C_RST}"
     echo
     menu_item 1 "표 형식 (.txt) - 실행한 SQL, 영향받은 행 수 포함 [기본]"
     menu_item 2 "TSV (.tsv)     - 데이터 추출/엑셀용 (Oracle 은 .csv)"

@@ -102,7 +102,7 @@ ora_login_line() {
 }
 
 # Oracle 용 임시 SQL 파일 (sqlplus 는 확장자가 없으면 .sql 을 붙이므로 .sql 로 생성)
-ora_tmpfile() { mktemp --suffix=.sql "$SESSION_TMP/${1:-ora}.XXXXXX"; }
+ora_tmpfile() { mktemp_ext "$SESSION_TMP/${1:-ora}" .sql; }
 
 # sqlplus 는 마지막 문장에 종결자가 없으면 실행하지 않으므로 보정한 사본 생성
 #   - 마지막 줄이 '/'                      → 그대로
@@ -385,7 +385,7 @@ first_error() {
 # 짧은 쿼리 실행 → Q_OUT(결과, 헤더 없음), Q_ERR, 반환값 = 종료코드
 db_query() {
     local i=$1 sql=$2 to=${3:-${SET[HC_TIMEOUT]}} f rc
-    f=$(mktemp --suffix=.sql "$SESSION_TMP/q.XXXXXX") || return 1
+    f=$(mktemp_ext "$SESSION_TMP/q" .sql) || return 1
     printf '%s\n' "$sql" > "$f"
     db_batch "$i" "$f" "$f.out" "$f.err" raw $((to + 5)) "$to"
     rc=$?

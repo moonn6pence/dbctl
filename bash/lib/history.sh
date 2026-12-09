@@ -27,8 +27,12 @@ history_recent() {
     RECENT_IDX=(); RECENT_TS=()
     [[ -f $HISTORY_FILE ]] || return 0
     local -A seen=()
-    local ts folder name rc idx key
-    while IFS=$'\t' read -r ts folder name rc; do
+    local -a lines=()
+    local ts folder name rc idx key k
+    mapfile -t lines < "$HISTORY_FILE"
+    # 최신 줄부터 (tac 이 없는 macOS 도 동작하도록 배열로 역순 처리)
+    for ((k = ${#lines[@]} - 1; k >= 0; k--)); do
+        IFS=$'\t' read -r ts folder name rc <<< "${lines[k]}"
         [[ -z $name ]] && continue
         key="$folder"$'\t'"$name"
         [[ -n ${seen[$key]+x} ]] && continue
@@ -36,7 +40,7 @@ history_recent() {
         idx=$(find_conn "$folder" "$name") || continue
         RECENT_IDX+=("$idx"); RECENT_TS+=("$ts")
         ((${#RECENT_IDX[@]} >= SET[RECENT_SIZE])) && break
-    done < <(tac -- "$HISTORY_FILE")
+    done
 }
 
 history_clear() { rm -f -- "$HISTORY_FILE"; }

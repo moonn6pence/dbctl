@@ -281,7 +281,7 @@ backup_run() {
         if ((rc == 0)); then
             printf '%s (%s)\n' "$(status_color OK OK)" "$(fmt_duration $(($(date +%s) - t0)))"
             for f in "${BK_FILES[@]}"; do
-                size=$(stat -c %s -- "$f" 2>/dev/null || echo 0)
+                size=$(file_size "$f")
                 printf '        %s  %s%s%s\n' "$f" "$C_DIM" "$(human_size "$size")" "$C_RST"
             done
             for f in "${BK_NOTES[@]}"; do printf '        %s* %s%s\n' "$C_CYN" "$f" "$C_RST"; done

@@ -243,7 +243,7 @@ ui_pick_sql_file() {
         find "$dir" -mindepth 1 -type d -name '.*' -prune -o -type f -iname '*.sql' -print 2>/dev/null |
             sort | head -n 5000 |
             while IFS= read -r p; do printf '%s\t%s\n' "$p" "${p#"$dir"/}"; done > "$list"
-        n=$(wc -l < "$list")
+        n=$(count_lines "$list")
         if ((n > 0)); then
             sel=$(fzf --delimiter=$'\t' --with-nth=2 --height=80% --reverse --prompt="SQL> " \
                       --header="$dir (${n}개)  Enter: 선택 / Esc: 경로 직접 입력" \

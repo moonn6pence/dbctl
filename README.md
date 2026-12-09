@@ -10,7 +10,7 @@ Two implementations with the same config format and features: **bash** (Linux ·
 
 ```
 ============================================================
-  dbctl v4.0.0  Main Menu
+  dbctl v4.0.1  Main Menu
 ============================================================
   conf: ~/.config/dbctl/db.conf
 
@@ -77,7 +77,7 @@ Install only the clients for the engines you use, and make sure they are on `PAT
 
 | | bash version | PowerShell version |
 |---|---|---|
-| Shell | bash **4.3+**, coreutils (`mktemp`, `stat`, `timeout`) | Windows PowerShell **5.1** (.NET Framework 4.6+) or PowerShell **7.x** |
+| Shell | bash **4.3+** (GNU coreutils or macOS BSD tools) | Windows PowerShell **5.1** (.NET Framework 4.6+) or PowerShell **7.x** |
 | MariaDB / MySQL | `mariadb` or `mysql` | `mariadb.exe` or `mysql.exe` |
 | PostgreSQL | `psql` | `psql.exe` |
 | Oracle | `sqlplus` (Instant Client Basic + SQL\*Plus) or SQLcl `sql` | `sqlplus.exe` or `sql.exe` |
@@ -91,6 +91,9 @@ Examples:
 sudo apt install mariadb-client postgresql-client fzf
 # RHEL / Rocky / Amazon Linux
 sudo dnf install mariadb postgresql fzf
+# macOS (Homebrew) — macOS ships bash 3.2, so install a newer bash first
+brew install bash fzf mariadb libpq          # or mysql-client instead of mariadb
+echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc   # psql (libpq is keg-only)
 ```
 ```powershell
 # Windows
@@ -120,6 +123,8 @@ dbctl
 ```
 
 Update: `git -C ~/tools/dbctl pull`
+
+macOS: works with the BSD tools that ship with macOS (no GNU coreutils needed). Make sure the Homebrew bash comes before `/bin/bash` in `PATH` (`bash --version` should show 4.3 or later); `dbctl` starts with `#!/usr/bin/env bash`.
 
 #### PowerShell (Windows)
 
@@ -380,7 +385,7 @@ dbctl/
 
 | | bash 버전 | PowerShell 버전 |
 |---|---|---|
-| 셸 | bash **4.3 이상**, coreutils (`mktemp`, `stat`, `timeout`) | Windows PowerShell **5.1** (.NET Framework 4.6+) 또는 PowerShell **7.x** |
+| 셸 | bash **4.3 이상** (GNU coreutils 또는 macOS BSD 명령) | Windows PowerShell **5.1** (.NET Framework 4.6+) 또는 PowerShell **7.x** |
 | MariaDB / MySQL | `mariadb` 또는 `mysql` | `mariadb.exe` 또는 `mysql.exe` |
 | PostgreSQL | `psql` | `psql.exe` |
 | Oracle | `sqlplus` (Instant Client Basic + SQL\*Plus) 또는 SQLcl `sql` | `sqlplus.exe` 또는 `sql.exe` |
@@ -394,6 +399,9 @@ dbctl/
 sudo apt install mariadb-client postgresql-client fzf
 # RHEL / Rocky / Amazon Linux
 sudo dnf install mariadb postgresql fzf
+# macOS (Homebrew) — macOS 기본 bash 는 3.2 이므로 새 bash 를 먼저 설치
+brew install bash fzf mariadb libpq          # mariadb 대신 mysql-client 도 가능
+echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc   # psql (libpq 는 keg-only)
 ```
 ```powershell
 # Windows
@@ -423,6 +431,8 @@ dbctl
 ```
 
 업데이트: `git -C ~/tools/dbctl pull`
+
+macOS: macOS 기본 BSD 명령만으로 동작합니다 (GNU coreutils 불필요). Homebrew 로 설치한 bash 가 `PATH` 에서 `/bin/bash` 보다 앞에 있어야 합니다 (`bash --version` 이 4.3 이상). `dbctl` 은 `#!/usr/bin/env bash` 로 시작합니다.
 
 #### PowerShell (Windows)
 

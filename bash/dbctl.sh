@@ -15,8 +15,16 @@ if [[ -z ${BASH_VERSINFO:-} || ${BASH_VERSINFO[0]} -lt 4 || (${BASH_VERSINFO[0]}
 fi
 set -o pipefail
 
-VERSION="4.0.0"
-BASE_DIR=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
+VERSION="4.0.1"
+# 심볼릭 링크를 따라가 실제 설치 폴더 찾기 (readlink -f 가 없는 macOS 도 동작)
+_self=${BASH_SOURCE[0]}
+while [[ -L $_self ]]; do
+    _dir=$(cd -P -- "$(dirname -- "$_self")" && pwd)
+    _self=$(readlink -- "$_self")
+    [[ $_self != /* ]] && _self="$_dir/$_self"
+done
+BASE_DIR=$(cd -P -- "$(dirname -- "$_self")" && pwd)
+unset _self _dir
 # 공용 파일(sql 프리셋, 샘플 conf)은 저장소 최상위에 있음. 같은 폴더에 있으면 그쪽을 우선 사용
 SQL_PRESET_DIR="$BASE_DIR/sql";       [[ -d $SQL_PRESET_DIR ]] || SQL_PRESET_DIR="$(dirname -- "$BASE_DIR")/sql"
 SAMPLE_CONF="$BASE_DIR/db.conf.sample"; [[ -f $SAMPLE_CONF ]]   || SAMPLE_CONF="$(dirname -- "$BASE_DIR")/db.conf.sample"
